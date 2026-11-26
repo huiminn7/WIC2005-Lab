@@ -1,17 +1,20 @@
 ### 404: GET /vlans/77
+$ curl -si "$U/vlans/77" -H "$A"
 HTTP/1.1 404 Not Found
 Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 04:21:56 GMT
+Date: Thu, 26 Nov 2026 11:09:52 GMT
 Content-Type: application/json
 Content-Length: 35
 
 {
   "error": "VLAN 77 not found"
 }
+
 ### 405: POST to /vlans/10
+$ curl -si -X POST "$U/vlans/10" -H "$A" -H "$J" -d '{"name": "x"}'
 HTTP/1.1 405 Method Not Allowed
 Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 04:21:56 GMT
+Date: Thu, 26 Nov 2026 11:09:52 GMT
 Content-Type: application/json
 Content-Length: 54
 Allow: GET, PUT, PATCH, DELETE
@@ -19,168 +22,54 @@ Allow: GET, PUT, PATCH, DELETE
 {
   "error": "POST is not allowed on a single VLAN"
 }
+
 ### 400: broken JSON
+$ curl -si -X POST "$U/vlans" -H "$A" -H "$J" -d '{"id": 30, "name": guest}'
 HTTP/1.1 400 Bad Request
 Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 04:21:56 GMT
+Date: Thu, 26 Nov 2026 11:09:52 GMT
 Content-Type: application/json
 Content-Length: 52
 
 {
   "error": "the request body is not valid JSON"
 }
+
 ### 422: PUT VLAN 5000
+$ curl -si -X PUT "$U/vlans/5000" -H "$A" -H "$J" -d '{"name": "big"}'
 HTTP/1.1 422 Unprocessable Entity
 Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 04:21:56 GMT
+Date: Thu, 26 Nov 2026 11:09:53 GMT
 Content-Type: application/json
 Content-Length: 57
 
 {
   "error": "id must be a VLAN number from 1 to 4094"
 }
+
 ### 409: POST VLAN 10, which exists
+$ curl -si -X POST "$U/vlans" -H "$A" -H "$J" -d '{"id": 10, "name": "users"}'
 HTTP/1.1 409 Conflict
 Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 04:21:56 GMT
+Date: Thu, 26 Nov 2026 11:09:53 GMT
 Content-Type: application/json
 Content-Length: 63
 
 {
   "error": "VLAN 10 already exists: use PUT to replace it"
 }
+
 ### 403: viewer tries PUT VLAN 30
-HTTP/1.1 401 Unauthorized
+$ curl -si -X PUT "$U/vlans/30" -H "Authorization: Bearer $VTOKEN" -H "$J" -d '{"name": "guests"}'
+HTTP/1.1 403 Forbidden
 Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 04:22:04 GMT
+Date: Thu, 26 Nov 2026 11:09:54 GMT
 Content-Type: application/json
-Content-Length: 31
-WWW-Authenticate: Bearer realm="labapi", error="invalid_token"
+Content-Length: 46
 
 {
-  "error": "unknown token"
+  "error": "viewer has a read-only token"
 }
-### 404: GET /vlans/77
-HTTP/1.1 404 Not Found
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:28:25 GMT
-Content-Type: application/json
-Content-Length: 35
 
-{
-  "error": "VLAN 77 not found"
-}
-### 405: POST to /vlans/10
-HTTP/1.1 405 Method Not Allowed
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:28:25 GMT
-Content-Type: application/json
-Content-Length: 54
-Allow: GET, PUT, PATCH, DELETE
-
-{
-  "error": "POST is not allowed on a single VLAN"
-}
-### 400: broken JSON
-HTTP/1.1 400 Bad Request
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:28:25 GMT
-Content-Type: application/json
-Content-Length: 52
-
-{
-  "error": "the request body is not valid JSON"
-}
-### 422: PUT VLAN 5000
-HTTP/1.1 422 Unprocessable Entity
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:28:26 GMT
-Content-Type: application/json
-Content-Length: 57
-
-{
-  "error": "id must be a VLAN number from 1 to 4094"
-}
-### 409: POST VLAN 10, which exists
-HTTP/1.1 409 Conflict
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:28:26 GMT
-Content-Type: application/json
-Content-Length: 63
-
-{
-  "error": "VLAN 10 already exists: use PUT to replace it"
-}
-### 403: viewer tries PUT VLAN 30
-HTTP/1.1 401 Unauthorized
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:28:29 GMT
-Content-Type: application/json
-Content-Length: 31
-WWW-Authenticate: Bearer realm="labapi", error="invalid_token"
-
-{
-  "error": "unknown token"
-}
-### 404: GET /vlans/77
-HTTP/1.1 404 Not Found
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:44:27 GMT
-Content-Type: application/json
-Content-Length: 35
-
-{
-  "error": "VLAN 77 not found"
-}
-### 405: POST to /vlans/10
-HTTP/1.1 405 Method Not Allowed
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:44:27 GMT
-Content-Type: application/json
-Content-Length: 54
-Allow: GET, PUT, PATCH, DELETE
-
-{
-  "error": "POST is not allowed on a single VLAN"
-}
-### 400: broken JSON
-HTTP/1.1 400 Bad Request
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:44:28 GMT
-Content-Type: application/json
-Content-Length: 52
-
-{
-  "error": "the request body is not valid JSON"
-}
-### 422: PUT VLAN 5000
-HTTP/1.1 422 Unprocessable Entity
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:44:28 GMT
-Content-Type: application/json
-Content-Length: 57
-
-{
-  "error": "id must be a VLAN number from 1 to 4094"
-}
-### 409: POST VLAN 10, which exists
-HTTP/1.1 409 Conflict
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:44:28 GMT
-Content-Type: application/json
-Content-Length: 63
-
-{
-  "error": "VLAN 10 already exists: use PUT to replace it"
-}
-### 403: viewer tries PUT VLAN 30
-HTTP/1.1 401 Unauthorized
-Server: labapi/1.0 Python/3.12.16
-Date: Thu, 26 Nov 2026 09:44:33 GMT
-Content-Type: application/json
-Content-Length: 31
-WWW-Authenticate: Bearer realm="labapi", error="invalid_token"
-
-{
-  "error": "unknown token"
-}
+### 429: ten GETs in a row (limit 5 a second)
+200 200 200 200 200 429 429 429 429 200 
