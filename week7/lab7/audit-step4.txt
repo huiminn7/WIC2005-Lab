@@ -1,0 +1,29 @@
+{
+  "writes": 3,
+  "items": [
+    {
+      "seq": 20,
+      "time": "10:47:13",
+      "method": "POST",
+      "path": "/api/v1/acl/entries",
+      "status": 201,
+      "change": "added ACL entry 18: deny 10.0.30.0/24 \u2192 10.0.20.0/24 tcp/22"
+    },
+    {
+      "seq": 21,
+      "time": "10:47:14",
+      "method": "POST",
+      "path": "/api/v1/acl/entries",
+      "status": 201,
+      "change": "added ACL entry 19: deny 10.0.30.0/24 \u2192 10.0.20.0/24 tcp/22"
+    },
+    {
+      "seq": 22,
+      "time": "10:47:14",
+      "method": "POST",
+      "path": "/api/v1/acl/entries",
+      "status": 201,
+      "change": "added ACL entry 20: deny 10.0.30.0/24 \u2192 10.0.20.0/24 tcp/22"
+    }
+  ]
+}

@@ -51,8 +51,32 @@ class Client:
         """
         if self.token is None:
             self.login()
-        # TODO: your code here
-        raise NotImplementedError("write get_page()")
+        failures = 0  # 503s and lost responses so far, for this URL
+        while True:
+            self.requests += 1
+            try:
+                r = requests.get(url, headers={"Authorization": f"Bearer {self.token}"}, timeout=5)
+            except (requests.ConnectionError, requests.Timeout):
+                r = None  # no response at all
+            if r is not None and r.status_code == 401:
+                print("  401: token expired, logging in again")
+                self.login()
+                continue  # same URL again
+            if r is not None and r.status_code == 429:
+                wait = int(r.headers.get("Retry-After", "1"))
+                print(f"  429: rate limited, waiting {wait}s")
+                time.sleep(wait)
+                continue  # same URL again
+            if r is None or r.status_code == 503:
+                failures += 1
+                if failures >= 6:
+                    sys.exit(f"giving up on {url} after 6 tries")
+                wait = 2 ** (failures - 1) + random.uniform(0, 0.5)  # 1, 2, 4, 8... plus jitter
+                print(f"  {'no response' if r is None else 503}: retrying in {wait:.1f}s")
+                time.sleep(wait)
+                continue
+            r.raise_for_status()  # any other error: stop, loudly
+            return r
 
     def get_all(self, url):
         """Follow the pages from url to the end. Return (all the items, the X-Total-Count header).
@@ -61,7 +85,13 @@ class Client:
         the response's "next" URL until it's null. Read X-Total-Count from the first response.
         """
         items, total = [], None
-        # TODO: your code here
+        while url:  # "next" is None on the last page
+            r = self.get_page(url)
+            if total is None:
+                total = r.headers.get("X-Total-Count")
+            body = r.json()
+            items.extend(body["items"])
+            url = body["next"]
         return items, total
 
 

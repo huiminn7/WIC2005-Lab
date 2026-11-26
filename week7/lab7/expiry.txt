@@ -1,0 +1,9 @@
+logged in as netops
+  429: rate limited, waiting 1s
+  429: rate limited, waiting 1s
+  429: rate limited, waiting 1s
+200 devices read (the API says 200), in 23 requests; saved devices.json
+  johor: 50
+  kl-hq: 50
+  penang: 50
+  pj-dc: 50
