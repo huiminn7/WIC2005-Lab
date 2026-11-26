@@ -1,4 +1,4 @@
-=== dry-run — 2026-11-26 11:13:21
+=== dry-run — 2026-11-26 12:16:30
 $ python3 sync.py intent.yaml --dry-run
 Reading the current state from http://api:8000
   (logged in as netops)

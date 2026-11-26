@@ -1,4 +1,4 @@
-=== apply — 2026-11-26 11:13:24
+=== apply — 2026-11-26 12:16:34
 --- chaos on
 {
   "lose_responses": 0.3,
@@ -7,6 +7,7 @@
 $ python3 sync.py intent.yaml
 Reading the current state from http://api:8000
   (logged in as netops)
+    503: retrying in 1.2s
 
 Plan: 10 change(s)
   - add ACL entry #1: deny 10.0.30.0/24 -> 10.0.20.0/24 tcp/22 (guests-no-ssh)
@@ -20,26 +21,27 @@ Plan: 10 change(s)
   - create VLAN 60 printers
   - delete VLAN 99 old-guest
 
-Applying (run c3850701)
-  add ACL entry #1: deny 10.0.30.0/24 -> 10.0.20.0/24 tcp/22 (guests-no-ssh)  [Idempotency-Key sync-c3850701-f697c43459fc]
-  add ACL entry #2: permit 10.0.10.0/24 -> 10.0.20.0/24 tcp/443 (users-to-servers-https)  [Idempotency-Key sync-c3850701-a73116fa4db1]
-  add ACL entry #3: permit 10.0.40.0/24 -> 10.0.20.0/24 udp/5060 (voice-to-sip)  [Idempotency-Key sync-c3850701-9ab3b30b052e]
+Applying (run fb6ae2fb)
+  add ACL entry #1: deny 10.0.30.0/24 -> 10.0.20.0/24 tcp/22 (guests-no-ssh)  [Idempotency-Key sync-fb6ae2fb-f697c43459fc]
+  add ACL entry #2: permit 10.0.10.0/24 -> 10.0.20.0/24 tcp/443 (users-to-servers-https)  [Idempotency-Key sync-fb6ae2fb-a73116fa4db1]
+  add ACL entry #3: permit 10.0.40.0/24 -> 10.0.20.0/24 udp/5060 (voice-to-sip)  [Idempotency-Key sync-fb6ae2fb-9ab3b30b052e]
     no response: it may or may not have been applied; safe to retry, in 1.1s
+    503: retrying in 2.5s
     (replayed: the server had already applied this one)
-  add ACL entry #4: deny 10.0.30.0/24 -> 10.0.50.0/24 any (guests-no-mgmt)  [Idempotency-Key sync-c3850701-a838e8172c89]
-    503: retrying in 1.5s
-    503: retrying in 2.2s
-    no response: it may or may not have been applied; safe to retry, in 4.5s
+  add ACL entry #4: deny 10.0.30.0/24 -> 10.0.50.0/24 any (guests-no-mgmt)  [Idempotency-Key sync-fb6ae2fb-a838e8172c89]
+    no response: it may or may not have been applied; safe to retry, in 1.1s
+    503: retrying in 2.3s
     (replayed: the server had already applied this one)
   rename VLAN 20 servers -> servers-dc
+    503: retrying in 1.1s
+    no response: it may or may not have been applied; safe to retry, in 2.3s
   create VLAN 30 guests
   create VLAN 40 voice
-    no response: it may or may not have been applied; safe to retry, in 1.1s
   create VLAN 50 mgmt
+    no response: it may or may not have been applied; safe to retry, in 1.1s
   create VLAN 60 printers
   delete VLAN 99 old-guest
-    503: retrying in 1.3s
-    no response: it may or may not have been applied; safe to retry, in 2.1s
+    no response: it may or may not have been applied; safe to retry, in 1.3s
     404: already gone (an earlier attempt worked, or someone else deleted it)
 
 Checking: reading the state back
@@ -49,7 +51,7 @@ Checking: reading the state back
   ACL 3: permit 10.0.40.0/24 -> 10.0.20.0/24 udp/5060 (voice-to-sip)
   ACL 4: deny 10.0.30.0/24 -> 10.0.50.0/24 any (guests-no-mgmt)
 
-22 requests sent, 9 writes confirmed.
+24 requests sent, 9 writes confirmed.
 RESULT: MATCH, the API holds exactly the intent.
 --- audit (every change the server applied)
 {
@@ -57,7 +59,7 @@ RESULT: MATCH, the API holds exactly the intent.
   "items": [
     {
       "seq": 1,
-      "time": "11:13:24",
+      "time": "12:16:35",
       "method": "POST",
       "path": "/api/v1/acl/entries",
       "status": 201,
@@ -65,7 +67,7 @@ RESULT: MATCH, the API holds exactly the intent.
     },
     {
       "seq": 2,
-      "time": "11:13:24",
+      "time": "12:16:35",
       "method": "POST",
       "path": "/api/v1/acl/entries",
       "status": 201,
@@ -73,7 +75,7 @@ RESULT: MATCH, the API holds exactly the intent.
     },
     {
       "seq": 3,
-      "time": "11:13:24",
+      "time": "12:16:35",
       "method": "POST",
       "path": "/api/v1/acl/entries",
       "status": 201,
@@ -81,7 +83,7 @@ RESULT: MATCH, the API holds exactly the intent.
     },
     {
       "seq": 4,
-      "time": "11:13:29",
+      "time": "12:16:39",
       "method": "POST",
       "path": "/api/v1/acl/entries",
       "status": 201,
@@ -89,7 +91,7 @@ RESULT: MATCH, the API holds exactly the intent.
     },
     {
       "seq": 5,
-      "time": "11:13:34",
+      "time": "12:16:43",
       "method": "PUT",
       "path": "/api/v1/vlans/20",
       "status": 200,
@@ -97,7 +99,7 @@ RESULT: MATCH, the API holds exactly the intent.
     },
     {
       "seq": 6,
-      "time": "11:13:34",
+      "time": "12:16:45",
       "method": "PUT",
       "path": "/api/v1/vlans/30",
       "status": 201,
@@ -105,7 +107,7 @@ RESULT: MATCH, the API holds exactly the intent.
     },
     {
       "seq": 7,
-      "time": "11:13:34",
+      "time": "12:16:45",
       "method": "PUT",
       "path": "/api/v1/vlans/40",
       "status": 201,
@@ -113,7 +115,7 @@ RESULT: MATCH, the API holds exactly the intent.
     },
     {
       "seq": 8,
-      "time": "11:13:35",
+      "time": "12:16:45",
       "method": "PUT",
       "path": "/api/v1/vlans/50",
       "status": 201,
@@ -121,7 +123,7 @@ RESULT: MATCH, the API holds exactly the intent.
     },
     {
       "seq": 9,
-      "time": "11:13:35",
+      "time": "12:16:47",
       "method": "PUT",
       "path": "/api/v1/vlans/60",
       "status": 201,
@@ -129,7 +131,7 @@ RESULT: MATCH, the API holds exactly the intent.
     },
     {
       "seq": 10,
-      "time": "11:13:36",
+      "time": "12:16:47",
       "method": "DELETE",
       "path": "/api/v1/vlans/99",
       "status": 204,
@@ -172,9 +174,6 @@ RESULT: MATCH, the API holds exactly the intent.
   "next": null
 }
 --- GET /api/v1/acl/entries
-{
-  "error": "temporarily unavailable: try again shortly"
-}
 {
   "items": [
     {
