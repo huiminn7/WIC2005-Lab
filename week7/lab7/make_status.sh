@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Rebuild lab7/status.txt in one go (Step 2). Run in the client: bash lab7/make_status.sh
+# Rebuild lab7/status.txt in one go (Step 2). Run in the client, credentials from the environment:
+#   export LAB_USERNAME=... LAB_PASSWORD=... VIEWER_PASSWORD=...; bash lab7/make_status.sh
 U=http://api:8000/api/v1; J='Content-Type: application/json'
 login() { curl -s -X POST $U/auth/token -H "$J" -d "{\"username\":\"$1\",\"password\":\"$2\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])'; }
-TOKEN=$(login netops netops-pass); A="Authorization: Bearer $TOKEN"
-VTOKEN=$(login viewer viewer-pass)
+: "${LAB_USERNAME:?export LAB_USERNAME first}" "${LAB_PASSWORD:?export LAB_PASSWORD first}" "${VIEWER_PASSWORD:?export VIEWER_PASSWORD first}"
+TOKEN=$(login "$LAB_USERNAME" "$LAB_PASSWORD"); A="Authorization: Bearer $TOKEN"
+VTOKEN=$(login viewer "$VIEWER_PASSWORD")
 OUT=lab7/status.txt; : > $OUT
 step() { echo "### $1" >> $OUT; echo "\$ $2" >> $OUT; eval "$2" >> $OUT; echo >> $OUT; sleep 0.3; }
 step "404: GET /vlans/77"                 'curl -si "$U/vlans/77" -H "$A"'

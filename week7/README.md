@@ -76,7 +76,7 @@ The devices endpoint has a **`site` query parameter** (`kl-hq`, `pj-dc`, `penang
 Examples from `evidence/dry-run.txt` and `evidence/apply.txt`:
 - **Created:** VLAN 40 `voice` wasn't on the fresh API (it starts with 1, 10, 20, 99), so the plan said `create VLAN 40 voice` → `PUT /api/v1/vlans/40`.
 - **Renamed:** VLAN 20 was `servers` on the API and `servers-dc` in my intent → `PUT /api/v1/vlans/20` with the new name.
-- **Deleted:** VLAN 99 `old-guest` isn't in my intent → `DELETE /api/v1/vlans/99`. In my apply run that DELETE's response was lost, the retry got **404**, and `sync.py` treated that as "already gone" (`<FILL: say whether this happened in yours>`).
+- **Deleted:** VLAN 99 `old-guest` isn't in my intent → `DELETE /api/v1/vlans/99`. In `evidence/apply.txt` (chaos on) that DELETE first got a 503, then its response was lost; the retry got **404**, and `sync.py` treated that as "already gone". The audit shows VLAN 99 deleted exactly once (seq 10).
 - **ACL:** the fresh API has no entries, so the matching prefix is empty and all 4 entries are POSTed in order, e.g. `deny 10.0.30.0/24 -> 10.0.20.0/24 tcp/22`.
 
 After applying, it reads everything back and plans again. An empty plan prints `RESULT: MATCH`; anything left prints `MISMATCH` and exits with code 1.
@@ -121,10 +121,12 @@ To make it safe, the API would need **concurrency control**, for example:
 - `devices.json` (output) is in `.gitignore`.
 - Before pushing I searched the whole history:
   ```
-  git log -p | Select-String -Pattern "lab_[0-9a-f]{32}"     →  <FILL: no matches>
-  git log -p | Select-String -Pattern "netops-pass"          →  <FILL: only in labapi.py / docstrings from the course>
+  git log -p | Select-String -Pattern "lab_[0-9a-f]{32}"     →  no matches: no token was ever committed
+  git log -p | Select-String -Pattern "netops-pass"          →  only the course's demo account: in labapi.py (USERS),
+                                                                 inventory.py's docstring, and usage comments/examples
+                                                                 in evidence.ps1, README.md and an early make_status.sh
   ```
-  The only password strings are the lab's demo accounts inside the course's own `labapi.py` and the course's instructions in docstrings; no token and no password of mine.
+  `netops-pass` is the course's published lab demo password (it's in the course's own `labapi.py`), not a real secret, and it only appears in comments and usage examples. One early version of `lab7/make_status.sh` had it inline; I changed that script to read it from the environment too. No token was ever committed.
 
 ---
 
