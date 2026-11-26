@@ -1,0 +1,23 @@
+=== dry-run — 2026-11-26 11:13:21
+$ python3 sync.py intent.yaml --dry-run
+Reading the current state from http://api:8000
+  (logged in as netops)
+
+Plan: 10 change(s)
+  - add ACL entry #1: deny 10.0.30.0/24 -> 10.0.20.0/24 tcp/22 (guests-no-ssh)
+  - add ACL entry #2: permit 10.0.10.0/24 -> 10.0.20.0/24 tcp/443 (users-to-servers-https)
+  - add ACL entry #3: permit 10.0.40.0/24 -> 10.0.20.0/24 udp/5060 (voice-to-sip)
+  - add ACL entry #4: deny 10.0.30.0/24 -> 10.0.50.0/24 any (guests-no-mgmt)
+  - rename VLAN 20 servers -> servers-dc
+  - create VLAN 30 guests
+  - create VLAN 40 voice
+  - create VLAN 50 mgmt
+  - create VLAN 60 printers
+  - delete VLAN 99 old-guest
+
+Dry run: nothing changed. 3 requests sent, all reads.
+--- audit after the dry run (must show 0 writes)
+{
+  "writes": 0,
+  "items": []
+}

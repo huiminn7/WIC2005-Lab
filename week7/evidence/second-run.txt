@@ -1,0 +1,24 @@
+=== second-run — 2026-11-26 11:13:40
+--- chaos still on:
+{
+  "lose_responses": 0.3,
+  "errors_503": 0.2
+}
+--- audit writes before: 10
+$ python3 sync.py intent.yaml
+Reading the current state from http://api:8000
+  (logged in as netops)
+
+Plan: 0 change(s)
+  (nothing to do: the API already matches the intent; no writes sent)
+
+Checking: reading the state back
+  VLANs: 10 users, 20 servers-dc, 30 guests, 40 voice, 50 mgmt, 60 printers
+  ACL 1: deny 10.0.30.0/24 -> 10.0.20.0/24 tcp/22 (guests-no-ssh)
+  ACL 2: permit 10.0.10.0/24 -> 10.0.20.0/24 tcp/443 (users-to-servers-https)
+  ACL 3: permit 10.0.40.0/24 -> 10.0.20.0/24 udp/5060 (voice-to-sip)
+  ACL 4: deny 10.0.30.0/24 -> 10.0.50.0/24 any (guests-no-mgmt)
+
+5 requests sent, 0 writes confirmed.
+RESULT: MATCH, the API holds exactly the intent.
+--- audit writes after: 10   (same number = no new writes)

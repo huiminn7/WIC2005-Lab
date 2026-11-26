@@ -1,0 +1,135 @@
+=== expiry — 2026-11-26 11:13:43
+--- API started with --token-ttl 3 --rate 2
+$ python3 sync.py intent.yaml
+Reading the current state from http://api:8000
+  (logged in as netops)
+
+Plan: 10 change(s)
+  - add ACL entry #1: deny 10.0.30.0/24 -> 10.0.20.0/24 tcp/22 (guests-no-ssh)
+  - add ACL entry #2: permit 10.0.10.0/24 -> 10.0.20.0/24 tcp/443 (users-to-servers-https)
+  - add ACL entry #3: permit 10.0.40.0/24 -> 10.0.20.0/24 udp/5060 (voice-to-sip)
+  - add ACL entry #4: deny 10.0.30.0/24 -> 10.0.50.0/24 any (guests-no-mgmt)
+  - rename VLAN 20 servers -> servers-dc
+  - create VLAN 30 guests
+  - create VLAN 40 voice
+  - create VLAN 50 mgmt
+  - create VLAN 60 printers
+  - delete VLAN 99 old-guest
+
+Applying (run 75f390f7)
+  add ACL entry #1: deny 10.0.30.0/24 -> 10.0.20.0/24 tcp/22 (guests-no-ssh)  [Idempotency-Key sync-75f390f7-f697c43459fc]
+    429: rate limited, waiting 1s
+  add ACL entry #2: permit 10.0.10.0/24 -> 10.0.20.0/24 tcp/443 (users-to-servers-https)  [Idempotency-Key sync-75f390f7-a73116fa4db1]
+  add ACL entry #3: permit 10.0.40.0/24 -> 10.0.20.0/24 udp/5060 (voice-to-sip)  [Idempotency-Key sync-75f390f7-9ab3b30b052e]
+    429: rate limited, waiting 1s
+  add ACL entry #4: deny 10.0.30.0/24 -> 10.0.50.0/24 any (guests-no-mgmt)  [Idempotency-Key sync-75f390f7-a838e8172c89]
+  rename VLAN 20 servers -> servers-dc
+    429: rate limited, waiting 1s
+    401: token expired, logging in again
+  (logged in as netops)
+  create VLAN 30 guests
+  create VLAN 40 voice
+    429: rate limited, waiting 1s
+  create VLAN 50 mgmt
+  create VLAN 60 printers
+    429: rate limited, waiting 1s
+  delete VLAN 99 old-guest
+
+Checking: reading the state back
+    429: rate limited, waiting 1s
+    401: token expired, logging in again
+  (logged in as netops)
+  VLANs: 10 users, 20 servers-dc, 30 guests, 40 voice, 50 mgmt, 60 printers
+  ACL 1: deny 10.0.30.0/24 -> 10.0.20.0/24 tcp/22 (guests-no-ssh)
+  ACL 2: permit 10.0.10.0/24 -> 10.0.20.0/24 tcp/443 (users-to-servers-https)
+  ACL 3: permit 10.0.40.0/24 -> 10.0.20.0/24 udp/5060 (voice-to-sip)
+  ACL 4: deny 10.0.30.0/24 -> 10.0.50.0/24 any (guests-no-mgmt)
+
+25 requests sent, 10 writes confirmed.
+RESULT: MATCH, the API holds exactly the intent.
+--- audit
+{
+  "writes": 10,
+  "items": [
+    {
+      "seq": 1,
+      "time": "11:13:44",
+      "method": "POST",
+      "path": "/api/v1/acl/entries",
+      "status": 201,
+      "change": "added ACL entry 1: deny 10.0.30.0/24 \u2192 10.0.20.0/24 tcp/22"
+    },
+    {
+      "seq": 2,
+      "time": "11:13:44",
+      "method": "POST",
+      "path": "/api/v1/acl/entries",
+      "status": 201,
+      "change": "added ACL entry 2: permit 10.0.10.0/24 \u2192 10.0.20.0/24 tcp/443"
+    },
+    {
+      "seq": 3,
+      "time": "11:13:45",
+      "method": "POST",
+      "path": "/api/v1/acl/entries",
+      "status": 201,
+      "change": "added ACL entry 3: permit 10.0.40.0/24 \u2192 10.0.20.0/24 udp/5060"
+    },
+    {
+      "seq": 4,
+      "time": "11:13:45",
+      "method": "POST",
+      "path": "/api/v1/acl/entries",
+      "status": 201,
+      "change": "added ACL entry 4: deny 10.0.30.0/24 \u2192 10.0.50.0/24 any"
+    },
+    {
+      "seq": 5,
+      "time": "11:13:46",
+      "method": "PUT",
+      "path": "/api/v1/vlans/20",
+      "status": 200,
+      "change": "set VLAN 20 servers-dc"
+    },
+    {
+      "seq": 6,
+      "time": "11:13:46",
+      "method": "PUT",
+      "path": "/api/v1/vlans/30",
+      "status": 201,
+      "change": "created VLAN 30 guests"
+    },
+    {
+      "seq": 7,
+      "time": "11:13:47",
+      "method": "PUT",
+      "path": "/api/v1/vlans/40",
+      "status": 201,
+      "change": "created VLAN 40 voice"
+    },
+    {
+      "seq": 8,
+      "time": "11:13:47",
+      "method": "PUT",
+      "path": "/api/v1/vlans/50",
+      "status": 201,
+      "change": "created VLAN 50 mgmt"
+    },
+    {
+      "seq": 9,
+      "time": "11:13:48",
+      "method": "PUT",
+      "path": "/api/v1/vlans/60",
+      "status": 201,
+      "change": "created VLAN 60 printers"
+    },
+    {
+      "seq": 10,
+      "time": "11:13:48",
+      "method": "DELETE",
+      "path": "/api/v1/vlans/99",
+      "status": 204,
+      "change": "deleted VLAN 99"
+    }
+  ]
+}
