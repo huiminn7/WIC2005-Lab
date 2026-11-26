@@ -94,7 +94,9 @@ All requests go through one function, `Client.request()`:
 | a POST without a key | **no** | `sync.py` stops and asks you to rerun rather than risk a duplicate (it never sends one, but the rule is in the code) |
 | `POST /auth/token` | yes | a second login only makes a second token, which changes nothing |
 
-401, 429 and 503 are different from a lost response: the server rejects those **before** changing anything (auth, rate limit and the chaos 503 are checked first in `labapi.py`). So `sync.py` always resends after them: it logs in again on 401, waits `Retry-After` on 429, and backs off (1, 2, 4, 8 s plus jitter, up to 8 tries) on 503. Any other 4xx stops the script, because retrying wouldn't help.
+401, 429 and 503 are different from a lost response: the server rejects those **before** changing anything (auth, rate limit and the chaos 503 are checked first in `labapi.py`). So `sync.py` always resends after them: it logs in again on 401, waits `Retry-After` on 429, and backs off (1, 2, 4, 8 s plus jitter, up to 8 tries) on 503. Any other 4xx stops the script, because retrying wouldn't help. Every retry loop is bounded: at most 8 tries for 503s and lost responses, and at most 30 for 429s and expired tokens, so a misbehaving API can't make `sync.py` hang forever.
+
+Before any of this, `load_intent()` validates the whole intent file locally: VLAN ids 2–4094 and unique, names matching `^[A-Za-z0-9_-]{1,32}$`, ACL actions and protocols, ports only with tcp/udp and 1–65535, every src/dst inside my block `10.0.0.0/16`, no duplicate ACL entries, and the minimum counts (6 VLANs, 4 ACL entries, a permit, a deny, one with a port). An invalid file stops with a list of problems before a single request is sent, so a typo can't half-apply a change.
 
 ### 3. VLANs have PUT; ACL entries only have POST. How did that change the design, and how do you choose each Idempotency-Key?
 

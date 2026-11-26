@@ -17,6 +17,8 @@ How it stays safe:
   * A second run finds nothing to change, so it sends no writes at all.
 """
 import argparse
+import ipaddress
+import re
 import hashlib
 import json
 import os
@@ -30,6 +32,7 @@ import yaml
 
 API = os.environ.get("LAB_API_URL", "http://api:8000").rstrip("/")
 MAX_TRIES = 8                      # for 503s and lost responses, per request
+MAX_WAITS = 30                     # for 429s and expired tokens, per request: never loop forever
 IDEMPOTENT = {"GET", "PUT", "DELETE"}
 ACL_FIELDS = ("action", "src", "dst", "protocol", "port", "description")
 
@@ -73,7 +76,10 @@ class Client:
         data = None if body is None else json.dumps(body, sort_keys=True).encode()
         retry_if_lost = method in IDEMPOTENT or key is not None
         failures = 0
+        waits = 0                         # 429s and 401s so far: bounded too
         while True:
+            if waits >= MAX_WAITS:
+                sys.exit(f"{method} {path}: still rate-limited or unauthorised after {waits} tries, giving up.")
             headers = {"Authorization": f"Bearer {self.token}"}
             if data is not None:
                 headers["Content-Type"] = "application/json"
@@ -94,11 +100,16 @@ class Client:
                 time.sleep(wait)
                 continue
             if r.status_code == 401:          # expired token: the server rejected it before doing anything
+                waits += 1
                 print("    401: token expired, logging in again")
                 self.login()
                 continue
             if r.status_code == 429:          # rate limited: also rejected before doing anything
-                wait = int(r.headers.get("Retry-After", "1"))
+                waits += 1
+                try:
+                    wait = min(max(int(r.headers.get("Retry-After", "1")), 1), 30)   # sane bounds
+                except ValueError:
+                    wait = 1
                 print(f"    429: rate limited, waiting {wait}s")
                 time.sleep(wait)
                 continue
@@ -149,18 +160,80 @@ def acl_body(t):
     return dict(zip(ACL_FIELDS, t))
 
 
+NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+
+
 def load_intent(path):
+    """Read intent.yaml and check every rule BEFORE anything is sent to the API."""
     with open(path) as f:
-        intent = yaml.safe_load(f)
+        intent = yaml.safe_load(f) or {}
+    errors = []
+    last4 = str(intent.get("student_id_last4", ""))
+    if not re.fullmatch(r"\d{4}", last4):
+        errors.append("student_id_last4 must be the last 4 digits of your student ID, in quotes")
+        block = None
+    else:
+        block = ipaddress.ip_network(f"10.{int(last4[2:])}.0.0/16")
+
     vlans = {}
     for v in intent.get("vlans") or []:
-        vid, name = int(v["id"]), str(v["name"])
-        if vid == 1:
-            sys.exit("intent.yaml: leave VLAN 1 out, it belongs to the API")
+        try:
+            vid, name = int(v["id"]), v["name"]
+        except (KeyError, TypeError, ValueError):
+            errors.append(f"VLAN {v}: needs an integer id and a name")
+            continue
+        if not 2 <= vid <= 4094:
+            errors.append(f"VLAN {vid}: id must be 2 to 4094 (VLAN 1 belongs to the API)")
+        if not isinstance(name, str) or not NAME_RE.match(name):
+            errors.append(f"VLAN {vid}: name must be 1-32 letters, digits, '-' or '_'")
         if vid in vlans:
-            sys.exit(f"intent.yaml: VLAN {vid} appears twice")
-        vlans[vid] = name
-    acl = [acl_key(e) for e in intent.get("acl") or []]
+            errors.append(f"VLAN {vid} appears twice")
+        vlans[vid] = str(name)
+    if len(vlans) < 6:
+        errors.append(f"need at least 6 VLANs, found {len(vlans)}")
+
+    acl = []
+    for i, e in enumerate(intent.get("acl") or [], start=1):
+        where = f"ACL entry #{i}"
+        if not isinstance(e, dict):
+            errors.append(f"{where}: must be a mapping"); continue
+        if e.get("action") not in ("permit", "deny"):
+            errors.append(f"{where}: action must be permit or deny")
+        for f in ("src", "dst"):
+            try:
+                net = ipaddress.ip_network(str(e.get(f)), strict=True)
+                if block is not None and not net.subnet_of(block):
+                    errors.append(f"{where}: {f} {net} is outside your block {block}")
+            except (ValueError, TypeError):
+                errors.append(f"{where}: {f} must be a network such as 10.NN.10.0/24")
+        proto = e.get("protocol") or "any"
+        if proto not in ("any", "tcp", "udp", "icmp"):
+            errors.append(f"{where}: protocol must be any, tcp, udp or icmp")
+        port = e.get("port")
+        if port is not None and (proto not in ("tcp", "udp") or not isinstance(port, int) or not 1 <= port <= 65535):
+            errors.append(f"{where}: port must be 1-65535, and only with tcp or udp")
+        if not isinstance(e.get("description", ""), str):
+            errors.append(f"{where}: description must be text")
+        try:
+            t = acl_key(e)
+        except KeyError:
+            continue                      # already reported above
+        if t in acl:
+            errors.append(f"{where} is a duplicate of an earlier entry")
+        acl.append(t)
+    if len(acl) < 4:
+        errors.append(f"need at least 4 ACL entries, found {len(acl)}")
+    actions = {e.get("action") for e in intent.get("acl") or [] if isinstance(e, dict)}
+    if not {"permit", "deny"} <= actions:
+        errors.append("need at least one permit and one deny ACL entry")
+    if not any(isinstance(e, dict) and e.get("port") is not None for e in intent.get("acl") or []):
+        errors.append("need at least one ACL entry with a port")
+
+    if errors:
+        print(f"{path} is not valid, nothing was sent to the API:")
+        for m in errors:
+            print(f"  - {m}")
+        sys.exit(2)
     return vlans, acl
 
 
