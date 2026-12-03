@@ -1,0 +1,140 @@
+module wic2005-intent {
+  yang-version 1.1;
+  namespace "urn:wic2005:intent";
+  prefix wi;
+
+  import ietf-inet-types {
+    prefix inet;
+  }
+
+  organization
+    "WIC2005 Programmable Networks";
+  contact
+    "Student ID ending 5000";
+  description
+    "The intent for the Week 7 lab API: VLANs and an ordered ACL.
+     Every rule that intent.yaml only stated in comments is enforced here.";
+
+  revision 2026-12-03 {
+    description
+      "Initial revision.";
+  }
+
+  typedef vlan-id {
+    type uint16 {
+      range "2..4094";
+    }
+    description
+      "A VLAN ID. VLAN 1 belongs to the API, so it is not allowed.";
+  }
+
+  typedef own-prefix {
+    type inet:ipv4-prefix {
+      pattern '10\.0\.([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])\.'
+            + '([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])'
+            + '/(1[6-9]|2[0-9]|3[0-2])';
+    }
+    description
+      "An IPv4 prefix, with its length, inside my own block 10.0.0.0/16.";
+  }
+
+  container intent {
+    description
+      "Everything the lab API should hold.";
+
+    leaf student-id-last4 {
+      type string {
+        pattern '[0-9]{4}';
+      }
+      mandatory true;
+      description
+        "The last 4 digits of my student ID (never the full ID).";
+    }
+
+    list vlan {
+      key "id";
+      min-elements 6;
+      description
+        "The VLANs. Each id appears once, because it is the key.";
+      leaf id {
+        type vlan-id;
+        description
+          "The VLAN ID.";
+      }
+      leaf name {
+        type string {
+          length "1..32";
+          pattern '[A-Za-z0-9_-]+';
+        }
+        mandatory true;
+        description
+          "1 to 32 letters, digits, '-' or '_'.";
+      }
+    }
+
+    list acl-entry {
+      key "description";
+      ordered-by user;
+      min-elements 4;
+      description
+        "The ACL, in order: the first match wins. Each entry's
+         description is its key, so it is required and unique.";
+      leaf description {
+        type string {
+          length "1..64";
+        }
+        description
+          "What the entry is for. Unique across the ACL.";
+      }
+      leaf action {
+        type enumeration {
+          enum permit;
+          enum deny;
+        }
+        mandatory true;
+        description
+          "permit or deny.";
+      }
+      leaf src {
+        type own-prefix;
+        mandatory true;
+        description
+          "Source prefix.";
+      }
+      leaf dst {
+        type own-prefix;
+        mandatory true;
+        description
+          "Destination prefix.";
+      }
+      leaf protocol {
+        type enumeration {
+          enum tcp;
+          enum udp;
+          enum icmp;
+          enum any;
+        }
+        default "any";
+        description
+          "The protocol. any if not given.";
+      }
+      leaf port {
+        type inet:port-number {
+          range "1..65535";
+        }
+        must "../protocol = 'tcp' or ../protocol = 'udp'" {
+          error-message "A port is only allowed on a tcp or udp entry.";
+        }
+        description
+          "Destination port, only for tcp or udp.";
+      }
+    }
+
+    must "acl-entry[action = 'permit'] and acl-entry[action = 'deny']" {
+      error-message "The ACL needs at least one permit and one deny entry.";
+    }
+    must "acl-entry/port" {
+      error-message "The ACL needs at least one entry with a port.";
+    }
+  }
+}
