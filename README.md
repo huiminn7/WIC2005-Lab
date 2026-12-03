@@ -1,6 +1,5 @@
 # WIC2005 netlab: Week 6 VXLAN overlay
 
-<!-- DRAFT written with Claude. Reword the answers in your own voice, then delete this comment. -->
 
 Week 6 files: `overlay.yaml` (final design, fix B), `blackhole.yaml`, `mtu_a.yaml`, `mtu_b.yaml`, `build_overlay.py`, `make_page6.py`, `page6.yaml`, `evidence6/`, and the generated page in `docs/week6/`.
 
