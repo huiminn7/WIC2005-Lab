@@ -1,0 +1,6 @@
+$ pyang -P $M/ietf --check-update-from old/wic2005-intent.yang wic2005-intent.yang && echo COMPATIBLE
+COMPATIBLE
+
+$ pyang -P $M/ietf --check-update-from old/wic2005-intent.yang scratch/wic2005-intent.yang && echo COMPATIBLE
+scratch/wic2005-intent.yang:28: error: the range has been illegally restricted (RFC 7950: sec. 11, p5, bullet 3)
+scratch/wic2005-intent.yang:64: error: the range has been illegally restricted (RFC 7950: sec. 11, p5, bullet 3)

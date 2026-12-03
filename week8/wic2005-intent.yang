@@ -15,6 +15,10 @@ module wic2005-intent {
     "The intent for the Week 7 lab API: VLANs and an ordered ACL.
      Every rule that intent.yaml only stated in comments is enforced here.";
 
+  revision 2026-12-04 {
+    description
+      "Revision 2: add an optional log flag to ACL entries.";
+  }
   revision 2026-12-03 {
     description
       "Initial revision.";
@@ -117,6 +121,12 @@ module wic2005-intent {
         default "any";
         description
           "The protocol. any if not given.";
+      }
+      leaf log {
+        type boolean;
+        default "false";
+        description
+          "Log packets that match this entry.";
       }
       leaf port {
         type inet:port-number {
