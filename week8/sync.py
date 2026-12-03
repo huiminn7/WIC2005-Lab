@@ -17,8 +17,6 @@ How it stays safe:
   * A second run finds nothing to change, so it sends no writes at all.
 """
 import argparse
-import ipaddress
-import re
 import hashlib
 import json
 import os
@@ -29,6 +27,8 @@ import uuid
 
 import requests
 import yaml
+
+from validate import MODULE, validate   # Week 8: the YANG model is the gate
 
 API = os.environ.get("LAB_API_URL", "http://api:8000").rstrip("/")
 MAX_TRIES = 8                      # for 503s and lost responses, per request
@@ -160,80 +160,14 @@ def acl_body(t):
     return dict(zip(ACL_FIELDS, t))
 
 
-NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
-
-
 def load_intent(path):
-    """Read intent.yaml and check every rule BEFORE anything is sent to the API."""
+    """Read intent.yaml. main() has already checked it against wic2005-intent.yang, so every
+    rule holds. Week 8: the Python checks this function made in Week 7 were removed, because
+    the YANG model makes them now."""
     with open(path) as f:
         intent = yaml.safe_load(f) or {}
-    errors = []
-    last4 = str(intent.get("student_id_last4", ""))
-    if not re.fullmatch(r"\d{4}", last4):
-        errors.append("student_id_last4 must be the last 4 digits of your student ID, in quotes")
-        block = None
-    else:
-        block = ipaddress.ip_network(f"10.{int(last4[2:])}.0.0/16")
-
-    vlans = {}
-    for v in intent.get("vlans") or []:
-        try:
-            vid, name = int(v["id"]), v["name"]
-        except (KeyError, TypeError, ValueError):
-            errors.append(f"VLAN {v}: needs an integer id and a name")
-            continue
-        if not 2 <= vid <= 4094:
-            errors.append(f"VLAN {vid}: id must be 2 to 4094 (VLAN 1 belongs to the API)")
-        if not isinstance(name, str) or not NAME_RE.match(name):
-            errors.append(f"VLAN {vid}: name must be 1-32 letters, digits, '-' or '_'")
-        if vid in vlans:
-            errors.append(f"VLAN {vid} appears twice")
-        vlans[vid] = str(name)
-    if len(vlans) < 6:
-        errors.append(f"need at least 6 VLANs, found {len(vlans)}")
-
-    acl = []
-    for i, e in enumerate(intent.get("acl") or [], start=1):
-        where = f"ACL entry #{i}"
-        if not isinstance(e, dict):
-            errors.append(f"{where}: must be a mapping"); continue
-        if e.get("action") not in ("permit", "deny"):
-            errors.append(f"{where}: action must be permit or deny")
-        for f in ("src", "dst"):
-            try:
-                net = ipaddress.ip_network(str(e.get(f)), strict=True)
-                if block is not None and not net.subnet_of(block):
-                    errors.append(f"{where}: {f} {net} is outside your block {block}")
-            except (ValueError, TypeError):
-                errors.append(f"{where}: {f} must be a network such as 10.NN.10.0/24")
-        proto = e.get("protocol") or "any"
-        if proto not in ("any", "tcp", "udp", "icmp"):
-            errors.append(f"{where}: protocol must be any, tcp, udp or icmp")
-        port = e.get("port")
-        if port is not None and (proto not in ("tcp", "udp") or not isinstance(port, int) or not 1 <= port <= 65535):
-            errors.append(f"{where}: port must be 1-65535, and only with tcp or udp")
-        if not isinstance(e.get("description", ""), str):
-            errors.append(f"{where}: description must be text")
-        try:
-            t = acl_key(e)
-        except KeyError:
-            continue                      # already reported above
-        if t in acl:
-            errors.append(f"{where} is a duplicate of an earlier entry")
-        acl.append(t)
-    if len(acl) < 4:
-        errors.append(f"need at least 4 ACL entries, found {len(acl)}")
-    actions = {e.get("action") for e in intent.get("acl") or [] if isinstance(e, dict)}
-    if not {"permit", "deny"} <= actions:
-        errors.append("need at least one permit and one deny ACL entry")
-    if not any(isinstance(e, dict) and e.get("port") is not None for e in intent.get("acl") or []):
-        errors.append("need at least one ACL entry with a port")
-
-    if errors:
-        print(f"{path} is not valid, nothing was sent to the API:")
-        for m in errors:
-            print(f"  - {m}")
-        sys.exit(2)
+    vlans = {int(v["id"]): str(v["name"]) for v in intent["vlans"]}
+    acl = [acl_key(e) for e in intent["acl"]]
     return vlans, acl
 
 
@@ -281,6 +215,15 @@ def main():
     ap.add_argument("intent", help="the intent file, e.g. intent.yaml")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and change nothing")
     args = ap.parse_args()
+
+    # Week 8, the gate: check the intent against the YANG model BEFORE anything else.
+    # An invalid intent stops here: no plan, no login, no request to the API.
+    ok, why = validate(args.intent)
+    if not ok:
+        print(f"{args.intent} does not match {MODULE.name}: nothing was sent to the API.")
+        print(why)
+        sys.exit(2)
+    print(f"{args.intent} matches {MODULE.name}")
 
     want_vlans, want_acl = load_intent(args.intent)
     c = Client()
